@@ -38,10 +38,10 @@ internal static class CardPatches
     internal const decimal MelodicUpgradedDamage = 13m;
     internal const int MelodicUpgradedCost = 0;
 
-    // Known v0.114+/v0.115+ values (18/23 are the double-upgrade artifacts of v1.0.0,
+    // Known v0.114+/v0.115+ values (18/23 and 16 are double-upgrade artifacts of v1.0.0,
     // included so any already-corrupted in-memory card self-heals); guards only rewrite these.
     private static readonly decimal[] KnownRepeatDamage = { 13m, 15m, 16m, 18m, 20m, 23m };
-    private static readonly decimal[] KnownMelodicDamage = { 12m, 13m, 14m };
+    private static readonly decimal[] KnownMelodicDamage = { 12m, 13m, 14m, 16m };
 
     private static readonly FieldInfo? MultiplierField = typeof(CalculatedVar)
         .GetField("_multiplierCalc", BindingFlags.Instance | BindingFlags.NonPublic);
@@ -282,23 +282,32 @@ internal static class CardPatches
     // Melodic Shot: upgrade adds +1 damage (12 -> 13) AND reduces cost to 0
     // -------------------------------------------------------------------------
 
-    /// <summary>Layer 1: replace MelodicShot.OnUpgrade while the revert is enabled.</summary>
+    /// <summary>
+    /// Layer 1: replace MelodicShot.OnUpgrade regardless of the toggle.
+    /// CardModel.UpgradeInternal increments CurrentUpgradeLevel before OnUpgrade, so the
+    /// DynamicVars getter postfix may already have set Damage to the target value. Skipping
+    /// vanilla's +2 prevents double-applying the upgrade (12 -> 16 with revert off, 13 -> 15 on).
+    /// </summary>
     public static bool MelodicOnUpgradePrefix(CardModel? __instance)
     {
         RevertConfig.ReloadIfChanged();
-        if (__instance == null || !RevertConfig.RevertMelodicShot)
+        if (__instance == null || !ModEntry.IsMelodicShot(__instance))
         {
             return true;
         }
 
+        bool revert = RevertConfig.RevertMelodicShot;
+        decimal expected = revert ? MelodicUpgradedDamage : 14m;
+
         if (__instance.DynamicVars.TryGetValue(DamageKey, out DynamicVar? var) && var != null &&
-            KnownMelodicDamage.Contains(var.BaseValue) && var.BaseValue != MelodicUpgradedDamage)
+            KnownMelodicDamage.Contains(var.BaseValue))
         {
-            var.UpgradeValueBy(MelodicUpgradedDamage - var.BaseValue);
+            var.BaseValue = expected;
         }
-        if (__instance.IsMutable)
+        if (revert && __instance.IsMutable)
         {
-            __instance.EnergyCost.UpgradeBy(MelodicUpgradedCost - __instance.EnergyCost.GetWithModifiers(CostModifiers.None));
+            __instance.EnergyCost.UpgradeBy(
+                MelodicUpgradedCost - __instance.EnergyCost.GetWithModifiers(CostModifiers.None));
         }
         return false; // skip vanilla +2 damage / no cost reduction
     }

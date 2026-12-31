@@ -40,7 +40,7 @@
 - **零框架依赖、符合创意工坊规则 3**：仅引用游戏自带的 `sts2.dll`、`0Harmony.dll` 与 `GodotSharp.dll`；不运行时生成代码（无 `Reflection.Emit` / `DynamicMethod`）、不运行时加载 DLL、不含原生代码。
 - **不改卡牌注册、不动 ModelDb、不改卡牌 ID**：遗物统计、牌组统计、运行历史与联机模组校验看到的仍是原版卡牌 ID。
 - **严格限定作用范围的 Harmony 补丁**：**不**修改任何遗物类、`DamageCmd`、战斗观察器、存档/历史管理器或 StatTheRelics 依赖的全局钩子；17 层补丁全部独立 `try/catch` 安装，单层失效不影响其余层。
-- **已知值守卫**：数值自愈只覆盖原版/回调版已知取值集合（例如重复射击伤害 `{13, 15, 16, 18, 20, 23}`、旋律射击 `{12, 13, 14}`），不会覆盖其他平衡性模组的自定义数值。
+- **已知值守卫**：数值自愈只覆盖原版/回调版已知取值集合（例如重复射击伤害 `{13, 15, 16, 18, 20, 23}`、旋律射击 `{12, 13, 14, 16}`），不会覆盖其他平衡性模组的自定义数值。
 - **无常驻状态**：不缓存 `CardModel` / 生物 / 战斗对象，无后台线程，无逐帧钩子。
 - **极简 PCK**：仅包含 `localization/<lang>/cards.json`（单个键 `WAH_SYMPHONY.description`）与 `settings_ui.json`（每语言 3 个标签），通过 `ModManager.GetModdedLocTables` 合并，不覆盖美术、主题或共享资源表。
 - manifest 声明 `affects_gameplay: true`，可正常参与联机玩法模组校验。

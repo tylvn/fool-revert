@@ -40,7 +40,7 @@ Designed to coexist with the rest of a heavily modded install, especially **Stat
 - **No framework dependency, Workshop rule 3 compliant** — only the game's own `sts2.dll`, `0Harmony.dll` and `GodotSharp.dll`; no runtime code generation (`Reflection.Emit`/`DynamicMethod`), no runtime DLL loading, no native code.
 - **No new card registration, no ModelDb mutation, no card ID changes** — relic stats, deck stats, run history and multiplayer mod checks see the exact vanilla model IDs.
 - **Strictly card-scoped Harmony patches** — no patches on relic classes, `DamageCmd`, combat observers, save/history managers or any global hook used by StatTheRelics. All 17 guarded layers install independently in `try/catch`.
-- **Known-value guards** — dynamic-variable self-healing only rewrites values in the known vanilla/reverted value sets (e.g. Repeat Shot damage in `{13, 15, 16, 18, 20, 23}`, Melodic Shot in `{12, 13, 14}`), so third-party balance mods are not clobbered.
+- **Known-value guards** — dynamic-variable self-healing only rewrites values in the known vanilla/reverted value sets (e.g. Repeat Shot damage in `{13, 15, 16, 18, 20, 23}`, Melodic Shot in `{12, 13, 14, 16}`), so third-party balance mods are not clobbered.
 - **No retained state** — no cached `CardModel` / creature / combat references, no threads, no per-frame hooks.
 - **Minimal PCK footprint** — only `localization/<lang>/cards.json` (one key: `WAH_SYMPHONY.description`) and `settings_ui.json` (three labels per language). PCK v2 files are merged by `ModManager.GetModdedLocTables` and do not overwrite art, themes or shared asset tables.
 - `affects_gameplay: true` for multiplayer compatibility checks.
