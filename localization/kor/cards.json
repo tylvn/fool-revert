@@ -1,0 +1,3 @@
+{
+  "WAH_SYMPHONY.description": "모든 적에게\n피해를 {CalculatedDamage:diff()} 줍니다.\n보유한 카드 중 \"와\", \"초\"나 \"키\"\n카드 1장당 피해량이\n{ExtraDamage:diff()} 증가합니다."
+}

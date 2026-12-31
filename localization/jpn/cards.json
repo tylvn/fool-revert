@@ -1,0 +1,3 @@
+{
+  "WAH_SYMPHONY.description": "すべての敵に{CalculatedDamage:diff()}ダメージを与える。\nすべての場所にある「ワー」か「チョ」か「キ」のカード1枚につき、ダメージが{ExtraDamage:diff()}増加する。"
+}

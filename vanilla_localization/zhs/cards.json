@@ -1,0 +1,3 @@
+{
+  "WAH_SYMPHONY.description": "对所有敌人造成{CalculatedDamage:diff()}点伤害。\n你的每一张有“啾”或“叽”的牌，使造成的伤害增加{ExtraDamage:diff()}点。"
+}

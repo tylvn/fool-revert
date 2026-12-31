@@ -1,0 +1,3 @@
+{
+  "WAH_SYMPHONY.description": "Lakukan {CalculatedDamage:diff()} kerusakan ke SEMUA musuh.\nMelakukan {ExtraDamage:diff()} kerusakan tambahan untuk SEMUA kartumu yang memiliki \"Wah\", \"Cho\" atau \"Ki\"."
+}
