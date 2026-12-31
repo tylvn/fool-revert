@@ -52,7 +52,9 @@ public static class RevertConfig
     internal static void ReloadIfChanged()
     {
         long now = Watch.ElapsedMilliseconds;
-        if (now - _lastCheckMs < 500L)
+        // Note: now - long.MinValue overflows to a negative value in unchecked long
+        // arithmetic, so the sentinel must be checked explicitly.
+        if (_lastCheckMs != long.MinValue && now - _lastCheckMs < 500L)
         {
             return;
         }
