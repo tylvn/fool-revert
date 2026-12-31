@@ -20,8 +20,8 @@ All other properties (cost, rarity, tags, targeting, arrow/melody mechanics, VFX
 
 The three switches are independent and take effect without restarting the game:
 
-- **With BaseLib installed** (optional): three checkboxes appear under **Settings / Mods → Fool Revert**, with localized labels in English, Simplified Chinese and Traditional Chinese.
-- **Without BaseLib**: the mod is still fully functional. Edit `%AppData%/SlayTheSpire2/mod_configs/FoolRevert.cfg` (created on first launch):
+- **In-game**: three checkboxes appear directly in the vanilla **Settings → General** panel (no BaseLib or other framework required), with localized labels in all 17 game languages.
+- **Config file**: you can also edit `%AppData%/SlayTheSpire2/mod_configs/FoolRevert.cfg` (created on first launch):
 
 ```json
 {
@@ -37,10 +37,10 @@ Set any value to `"False"` to keep that card at its vanilla v0.115.0 behavior. T
 
 Designed to coexist with the rest of a heavily modded install, especially **StatTheRelics**, **RelicTracker**, **RelicLedger** and other relic-stat / prediction mods:
 
-- **No framework dependency** — only the game's own `sts2.dll`, `0Harmony.dll` and `GodotSharp.dll`. BaseLib is a soft, reflection-only integration used solely for the settings UI; its presence is not required and it is never referenced at compile time.
+- **No framework dependency, Workshop rule 3 compliant** — only the game's own `sts2.dll`, `0Harmony.dll` and `GodotSharp.dll`; no runtime code generation (`Reflection.Emit`/`DynamicMethod`), no runtime DLL loading, no native code.
 - **No new card registration, no ModelDb mutation, no card ID changes** — relic stats, deck stats, run history and multiplayer mod checks see the exact vanilla model IDs.
-- **Strictly card-scoped Harmony patches** — no patches on relic classes, `DamageCmd`, combat observers, save/history managers or any global hook used by StatTheRelics. All 15 guarded layers install independently in `try/catch`.
-- **Known-value guards** — dynamic-variable self-healing only rewrites values in the known vanilla/reverted value sets (e.g. Repeat Shot damage in `{13, 15, 16, 20}`, Melodic Shot in `{12, 13, 14}`), so third-party balance mods are not clobbered.
+- **Strictly card-scoped Harmony patches** — no patches on relic classes, `DamageCmd`, combat observers, save/history managers or any global hook used by StatTheRelics. All 17 guarded layers install independently in `try/catch`.
+- **Known-value guards** — dynamic-variable self-healing only rewrites values in the known vanilla/reverted value sets (e.g. Repeat Shot damage in `{13, 15, 16, 18, 20, 23}`, Melodic Shot in `{12, 13, 14}`), so third-party balance mods are not clobbered.
 - **No retained state** — no cached `CardModel` / creature / combat references, no threads, no per-frame hooks.
 - **Minimal PCK footprint** — only `localization/<lang>/cards.json` (one key: `WAH_SYMPHONY.description`) and `settings_ui.json` (three labels per language). PCK v2 files are merged by `ModManager.GetModdedLocTables` and do not overwrite art, themes or shared asset tables.
 - `affects_gameplay: true` for multiplayer compatibility checks.
@@ -71,9 +71,10 @@ python build.py --sts2-dir "D:\Games\Slay the Spire 2"
 
 | Path | Purpose |
 |---|---|
-| `src/ModEntry.cs` | `[ModInitializer]` entry point; 15 independently guarded Harmony layers |
+| `src/ModEntry.cs` | `[ModInitializer]` entry point; 17 independently guarded Harmony layers |
 | `src/CardPatches.cs` | In-place patches for Wah Symphony, Repeat Shot and Melodic Shot |
-| `src/RevertConfig.cs` | Standalone `.cfg` persistence + optional BaseLib settings UI via `Reflection.Emit` |
+| `src/RevertConfig.cs` | Standalone `.cfg` persistence |
+| `src/SettingsUiPatch.cs` | Standalone in-game settings checkboxes (vanilla Settings → General) |
 | `src/LocalizationPatch.cs` | Toggle-aware runtime localization self-heal |
 | `src/Descriptions.g.cs` | Generated 17-language reverted/vanilla description tables |
 | `design/make_localization.py` | Source of truth for the 17-language descriptions and settings labels |

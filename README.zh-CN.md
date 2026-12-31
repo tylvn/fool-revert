@@ -20,8 +20,8 @@
 
 三个开关相互独立，切换后立即生效：
 
-- **安装了 BaseLib 时**（可选）：在 **设置 → 模组 → Fool Revert** 中显示三个勾选框，支持简体中文、繁体中文与英文标签。
-- **未安装 BaseLib 时**：模组仍可完整运行。首次启动会自动生成 `%AppData%/SlayTheSpire2/mod_configs/FoolRevert.cfg`，可直接编辑：
+- **游戏内**：三个勾选框直接显示在原版 **设置 → 常规** 面板中（不依赖 BaseLib 或任何其他框架），标签覆盖全部 17 种游戏语言。
+- **配置文件**：也可直接编辑 `%AppData%/SlayTheSpire2/mod_configs/FoolRevert.cfg`（首次启动自动生成）：
 
 ```json
 {
@@ -37,10 +37,10 @@
 
 针对本机已安装的大量模组（尤其是 **StatTheRelics** 等遗物数据统计/追踪模组，以及 **RelicTracker**、**RelicLedger**、预测类模组）做了专门设计：
 
-- **零框架依赖**：仅引用游戏自带的 `sts2.dll`、`0Harmony.dll` 与 `GodotSharp.dll`。BaseLib 仅作为**可选**的设置界面集成，通过反射与 `Reflection.Emit` 在运行时软接入，编译期不引用，未安装/未启用时完全无影响。
+- **零框架依赖、符合创意工坊规则 3**：仅引用游戏自带的 `sts2.dll`、`0Harmony.dll` 与 `GodotSharp.dll`；不运行时生成代码（无 `Reflection.Emit` / `DynamicMethod`）、不运行时加载 DLL、不含原生代码。
 - **不改卡牌注册、不动 ModelDb、不改卡牌 ID**：遗物统计、牌组统计、运行历史与联机模组校验看到的仍是原版卡牌 ID。
-- **严格限定作用范围的 Harmony 补丁**：**不**修改任何遗物类、`DamageCmd`、战斗观察器、存档/历史管理器或 StatTheRelics 依赖的全局钩子；15 层补丁全部独立 `try/catch` 安装，单层失效不影响其余层。
-- **已知值守卫**：数值自愈只覆盖原版/回调版已知取值集合（例如重复射击伤害 `{13, 15, 16, 20}`、旋律射击 `{12, 13, 14}`），不会覆盖其他平衡性模组的自定义数值。
+- **严格限定作用范围的 Harmony 补丁**：**不**修改任何遗物类、`DamageCmd`、战斗观察器、存档/历史管理器或 StatTheRelics 依赖的全局钩子；17 层补丁全部独立 `try/catch` 安装，单层失效不影响其余层。
+- **已知值守卫**：数值自愈只覆盖原版/回调版已知取值集合（例如重复射击伤害 `{13, 15, 16, 18, 20, 23}`、旋律射击 `{12, 13, 14}`），不会覆盖其他平衡性模组的自定义数值。
 - **无常驻状态**：不缓存 `CardModel` / 生物 / 战斗对象，无后台线程，无逐帧钩子。
 - **极简 PCK**：仅包含 `localization/<lang>/cards.json`（单个键 `WAH_SYMPHONY.description`）与 `settings_ui.json`（每语言 3 个标签），通过 `ModManager.GetModdedLocTables` 合并，不覆盖美术、主题或共享资源表。
 - manifest 声明 `affects_gameplay: true`，可正常参与联机玩法模组校验。
@@ -71,9 +71,10 @@ python build.py --sts2-dir "D:\Games\Slay the Spire 2"
 
 | 路径 | 作用 |
 |---|---|
-| `src/ModEntry.cs` | `[ModInitializer]` 入口与 15 层独立防护补丁安装 |
+| `src/ModEntry.cs` | `[ModInitializer]` 入口与 17 层独立防护补丁安装 |
 | `src/CardPatches.cs` | 三张卡牌的原地补丁 |
-| `src/RevertConfig.cs` | 独立 `.cfg` 持久化 + 可选 BaseLib 设置界面（运行时反射生成） |
+| `src/RevertConfig.cs` | 独立 `.cfg` 持久化 |
+| `src/SettingsUiPatch.cs` | 原版「设置 → 常规」面板中的独立勾选框 |
 | `src/LocalizationPatch.cs` | 随开关切换的运行时本地化自愈 |
 | `src/Descriptions.g.cs` | 构建脚本生成的 17 语言回调/原版描述表 |
 | `design/make_localization.py` | 17 语言描述与设置界面标签的唯一数据源 |

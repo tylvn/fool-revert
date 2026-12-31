@@ -1,10 +1,6 @@
 using System;
-using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
-using System.Linq;
-using System.Reflection;
-using System.Reflection.Emit;
 using System.Text.Json;
 using MegaCrit.Sts2.Core.Logging;
 
@@ -14,11 +10,10 @@ namespace FoolRevert;
 /// Per-card revert switches persisted in
 /// %AppData%/SlayTheSpire2/mod_configs/FoolRevert.cfg.
 ///
-/// The file uses the same <c>Dictionary&lt;string, string&gt;</c> JSON layout as BaseLib's
-/// ModConfig ("True" / "False"), so the settings are interchangeable:
-///   - with BaseLib installed, a dynamically emitted SimpleModConfig subclass registers
-///     three checkboxes in the game's Mod Settings menu (no hard assembly dependency);
-///   - without BaseLib, the mod still works and the file can be edited directly.
+/// The file uses a simple string-to-string JSON layout ("True" / "False") compatible with
+/// BaseLib's ModConfig format. Settings can be changed in the vanilla Settings screen
+/// (see SettingsUiPatch) or by editing the file directly. No runtime code generation
+/// and no compile-time BaseLib dependency: fully compliant with Workshop rule 3.
 /// </summary>
 public static class RevertConfig
 {
@@ -37,7 +32,6 @@ public static class RevertConfig
     private static readonly Stopwatch Watch = Stopwatch.StartNew();
     private static long _lastCheckMs = long.MinValue;
     private static DateTime _lastWriteUtc = DateTime.MinValue;
-    private static bool _baseLibUiRegistered;
 
     internal static string ConfigPath => Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
@@ -53,8 +47,6 @@ public static class RevertConfig
     internal static void Initialize()
     {
         Load();
-        TryRegisterBaseLibUi();
-        // If BaseLib loads after this mod, a later lazy call will register the UI.
     }
 
     internal static void ReloadIfChanged()
@@ -167,8 +159,6 @@ public static class RevertConfig
         }
     }
 
-    // Public static accessors used by the emitted BaseLib config properties
-    // (the emitted dynamic assembly needs public entry points).
     public static bool GetWahSymphony() => _revertWahSymphony;
     public static bool GetRepeatShot() => _revertRepeatShot;
     public static bool GetMelodicShot() => _revertMelodicShot;
@@ -180,108 +170,7 @@ public static class RevertConfig
     private static void Set(string key, ref bool field, bool value)
     {
         field = value;
-        _lastWriteUtc = DateTime.MinValue; // allow the next ReloadIfChanged to see external edits
+        Save();
         Log.Info($"[{ModId}] Setting {key} = {value}", 2);
-    }
-
-    /// <summary>
-    /// Optional integration: emit a SimpleModConfig subclass when BaseLib is loaded,
-    /// so the three switches appear in the native Mod Settings UI without a hard dependency.
-    /// </summary>
-    internal static void TryRegisterBaseLibUi()
-    {
-        if (_baseLibUiRegistered)
-        {
-            return;
-        }
-
-        try
-        {
-            Assembly? baseLib = AppDomain.CurrentDomain.GetAssemblies()
-                .FirstOrDefault(a => string.Equals(a.GetName().Name, "BaseLib", StringComparison.Ordinal));
-            if (baseLib == null)
-            {
-                return;
-            }
-
-            Type? simpleConfigType = baseLib.GetType("BaseLib.Config.SimpleModConfig", throwOnError: false);
-            Type? registryType = baseLib.GetType("BaseLib.Config.ModConfigRegistry", throwOnError: false);
-            // Constructors are not inherited; SimpleModConfig has an implicit parameterless ctor
-            // which passes filename=null to ModConfig -> root namespace "FoolRevert" -> FoolRevert.cfg.
-            ConstructorInfo? baseCtor = simpleConfigType?.GetConstructor(Type.EmptyTypes);
-            MethodInfo? register = registryType?.GetMethod("Register", BindingFlags.Public | BindingFlags.Static);
-            if (simpleConfigType == null || baseCtor == null || register == null)
-            {
-                Log.Warn($"[{ModId}] BaseLib found but its ModConfig API changed; skipping settings UI.", 2);
-                _baseLibUiRegistered = true;
-                return;
-            }
-
-            var asmName = new AssemblyName("FoolRevert.BaseLibUi");
-            AssemblyBuilder asm = AssemblyBuilder.DefineDynamicAssembly(asmName, AssemblyBuilderAccess.Run);
-            ModuleBuilder module = asm.DefineDynamicModule("Main");
-            // Namespace "FoolRevert" yields ModPrefix "FOOLREVERT-" and file "FoolRevert.cfg".
-            TypeBuilder tb = module.DefineType(
-                "FoolRevert.FoolRevertBaseLibConfig",
-                TypeAttributes.Public | TypeAttributes.Class,
-                simpleConfigType);
-
-            ConstructorBuilder ctor = tb.DefineConstructor(
-                MethodAttributes.Public, CallingConventions.Standard, Type.EmptyTypes);
-            ILGenerator ctorIl = ctor.GetILGenerator();
-            ctorIl.Emit(OpCodes.Ldarg_0);
-            ctorIl.Emit(OpCodes.Call, baseCtor);
-            ctorIl.Emit(OpCodes.Ret);
-
-            DefineBoolProperty(tb, WahKey, nameof(GetWahSymphony), nameof(SetWahSymphony));
-            DefineBoolProperty(tb, RepeatKey, nameof(GetRepeatShot), nameof(SetRepeatShot));
-            DefineBoolProperty(tb, MelodicKey, nameof(GetMelodicShot), nameof(SetMelodicShot));
-
-            Type emitted = tb.CreateType()!;
-            object instance = Activator.CreateInstance(emitted)!;
-            register.Invoke(null, new object[] { ModId, instance });
-            _baseLibUiRegistered = true;
-            Log.Info($"[{ModId}] Registered BaseLib settings UI (3 checkboxes).", 2);
-        }
-        catch (Exception ex)
-        {
-            _baseLibUiRegistered = true; // avoid retry loops; standalone .cfg still works
-            Exception inner = ex;
-            while (inner is TargetInvocationException tie && tie.InnerException != null)
-            {
-                inner = tie.InnerException;
-            }
-            Log.Warn($"[{ModId}] Could not register BaseLib settings UI: {inner.GetType().Name}: {inner.Message}\n{inner.StackTrace}", 2);
-        }
-    }
-
-    private static void DefineBoolProperty(TypeBuilder tb, string name, string getterName, string setterName)
-    {
-        MethodInfo getterTarget = typeof(RevertConfig).GetMethod(
-            getterName, BindingFlags.Public | BindingFlags.Static)!;
-        MethodInfo setterTarget = typeof(RevertConfig).GetMethod(
-            setterName, BindingFlags.Public | BindingFlags.Static)!;
-
-        PropertyBuilder prop = tb.DefineProperty(name, PropertyAttributes.None, typeof(bool), Type.EmptyTypes);
-
-        MethodBuilder getter = tb.DefineMethod(
-            "get_" + name,
-            MethodAttributes.Public | MethodAttributes.Static | MethodAttributes.SpecialName | MethodAttributes.HideBySig,
-            typeof(bool), Type.EmptyTypes);
-        ILGenerator g = getter.GetILGenerator();
-        g.Emit(OpCodes.Call, getterTarget);
-        g.Emit(OpCodes.Ret);
-
-        MethodBuilder setter = tb.DefineMethod(
-            "set_" + name,
-            MethodAttributes.Public | MethodAttributes.Static | MethodAttributes.SpecialName | MethodAttributes.HideBySig,
-            typeof(void), new[] { typeof(bool) });
-        ILGenerator s = setter.GetILGenerator();
-        s.Emit(OpCodes.Ldarg_0);
-        s.Emit(OpCodes.Call, setterTarget);
-        s.Emit(OpCodes.Ret);
-
-        prop.SetGetMethod(getter);
-        prop.SetSetMethod(setter);
     }
 }

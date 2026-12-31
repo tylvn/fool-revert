@@ -58,7 +58,7 @@ public static class ModEntry
         Apply("Repeat.CanonicalVars", () => Patch(harmony, RequireGetter(RepeatShotType!, "CanonicalVars"),
             nameof(CardPatches.RepeatCanonicalVarsPostfix), postfix: true), active, failed);
         Apply("Repeat.OnUpgrade", () => Patch(harmony, RequireMethod(RepeatShotType!, "OnUpgrade"),
-            nameof(CardPatches.RepeatOnUpgradePostfix), postfix: true), active, failed);
+            nameof(CardPatches.RepeatOnUpgradePrefix), prefix: true), active, failed);
         Apply("Repeat.UpgradeInternal", () => Patch(harmony, RequireMethod(typeof(CardModel), "UpgradeInternal"),
             nameof(CardPatches.RepeatUpgradeInternalPostfix), postfix: true), active, failed);
         Apply("Repeat.DynamicVars", () => Patch(harmony, RequireGetter(typeof(CardModel), "DynamicVars"),
@@ -75,6 +75,16 @@ public static class ModEntry
             nameof(CardPatches.MelodicDynamicVarsPostfix), postfix: true), active, failed);
         Apply("Melodic.OnPlay", () => Patch(harmony, RequireMethod(MelodicShotType!, "OnPlay"),
             nameof(CardPatches.MelodicOnPlayPrefix), prefix: true), active, failed);
+
+        // ---- Standalone per-card settings UI (no BaseLib dependency, no runtime emit) ----
+        Apply("SettingsUI.Rows", () => Patch(harmony,
+            RequireMethod(typeof(MegaCrit.Sts2.Core.Nodes.Screens.Settings.NSettingsScreen), "_Ready"),
+            nameof(SettingsUiPatch.SettingsReadyPostfix),
+            typeof(SettingsUiPatch), postfix: true), active, failed);
+        Apply("SettingsUI.Placeholder", () => Patch(harmony,
+            RequireMethod(typeof(MegaCrit.Sts2.Core.Nodes.Screens.Settings.NCommonTooltipsTickbox), "OnUntick"),
+            nameof(SettingsUiPatch.PlaceholderOnUntickPrefix),
+            typeof(SettingsUiPatch), prefix: true), active, failed);
 
         // ---- Wah Symphony localized description guard (toggle-aware) ----
         Apply("Localization.SelfHeal", () => Patch(harmony,

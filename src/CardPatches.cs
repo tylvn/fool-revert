@@ -38,8 +38,9 @@ internal static class CardPatches
     internal const decimal MelodicUpgradedDamage = 13m;
     internal const int MelodicUpgradedCost = 0;
 
-    // Known v0.114+/v0.115+ values; guards only rewrite values in these sets.
-    private static readonly decimal[] KnownRepeatDamage = { 13m, 15m, 16m, 20m };
+    // Known v0.114+/v0.115+ values (18/23 are the double-upgrade artifacts of v1.0.0,
+    // included so any already-corrupted in-memory card self-heals); guards only rewrite these.
+    private static readonly decimal[] KnownRepeatDamage = { 13m, 15m, 16m, 18m, 20m, 23m };
     private static readonly decimal[] KnownMelodicDamage = { 12m, 13m, 14m };
 
     private static readonly FieldInfo? MultiplierField = typeof(CalculatedVar)
@@ -210,19 +211,26 @@ internal static class CardPatches
         }
     }
 
-    /// <summary>Layer 2: RepeatShot.OnUpgrade postfix (vanilla only adds +3; revert adds +5).</summary>
-    public static void RepeatOnUpgradePostfix(CardModel? __instance)
+    /// <summary>
+    /// Layer 2: replace RepeatShot.OnUpgrade while the revert is enabled.
+    /// CardModel.UpgradeInternal increments CurrentUpgradeLevel BEFORE calling OnUpgrade,
+    /// so the DynamicVars getter postfix may already have set Damage to the upgraded target.
+    /// Skipping vanilla's +3 prevents double-applying the upgrade (13/15 -> 20, not 23).
+    /// </summary>
+    public static bool RepeatOnUpgradePrefix(CardModel? __instance)
     {
+        RevertConfig.ReloadIfChanged();
         if (__instance == null || !ModEntry.IsRepeatShot(__instance) || !RevertConfig.RevertRepeatShot)
         {
-            return;
+            return true;
         }
 
         if (__instance.DynamicVars.TryGetValue(DamageKey, out DynamicVar? var) && var != null &&
-            KnownRepeatDamage.Contains(var.BaseValue) && var.BaseValue != RepeatUpgradedDamage)
+            KnownRepeatDamage.Contains(var.BaseValue))
         {
-            var.UpgradeValueBy(RepeatUpgradedDamage - var.BaseValue);
+            var.BaseValue = RepeatUpgradedDamage;
         }
+        return false; // skip vanilla +3 damage
     }
 
     /// <summary>Layer 3: CardModel.UpgradeInternal postfix, scoped to RepeatShot.</summary>

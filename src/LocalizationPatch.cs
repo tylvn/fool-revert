@@ -50,7 +50,6 @@ internal static class LocalizationPatch
         }
 
         RevertConfig.ReloadIfChanged();
-        RevertConfig.TryRegisterBaseLibUi();
 
         bool revert = RevertConfig.RevertWahSymphony;
         IReadOnlyDictionary<string, string> expectedByLanguage = revert
